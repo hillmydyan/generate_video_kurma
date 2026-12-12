@@ -161,7 +161,7 @@
     "label": "Omni 1.2 Flash (8s)",
     "type": "video",
     "credits": 24,
-    "enabled": true,
+    "enabled": false,
     "options": { "aspect": ["9:16", "16:9"], "duration": [8] },
     "supports_image_ref": true,
     "est_seconds": 90,

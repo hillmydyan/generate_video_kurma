@@ -164,9 +164,6 @@ def apply_veo_doc_updates(catalog: List[Dict[str, Any]], parsed: Dict[str, Any])
             m["provider_params"] = params
 
         if pid == "omni-1.2-flash" and "omni-1.2-flash" in available_ids:
-            if not m.get("enabled", False):
-                m["enabled"] = True
-                changes.append(f"Aktifkan model: {m.get('label')} ({pid})")
             m["endpoint"] = "/uapi/v1/video-gen/veo"
             m["body"] = "multipart"
             params = dict(m.get("provider_params") or {})

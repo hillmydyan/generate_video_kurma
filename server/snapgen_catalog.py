@@ -186,7 +186,7 @@ def apply_veo_doc_updates(catalog: List[Dict[str, Any]], parsed: Dict[str, Any])
         if any(m.get("key") == new_key for m in updated):
             continue
         short_label = desc.split("(")[0].strip() or mid
-        credits_val = omni_prices.get(8, 20) if "omni" in mid else 20
+        credits_val = omni_prices.get(8, 24) if "omni" in mid else 4
         updated.append({
             "key": new_key,
             "label": short_label,

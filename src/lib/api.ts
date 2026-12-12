@@ -188,6 +188,11 @@ export const api = {
   admin: {
     getOverview: () => request<any>("/api/admin/overview"),
     getCredits: (refresh: number = 0) => request<any>(`/api/admin/credits?refresh=${refresh}`),
+    getModels: () => request<any>("/api/admin/models"),
+    syncModels: () =>
+      request<any>("/api/admin/models/sync", {
+        method: "POST",
+      }),
     getDivisions: () => request<any>("/api/admin/divisions"),
     createDivision: (body: any) =>
       request<any>("/api/admin/divisions", {

@@ -1,29 +1,30 @@
 [
   {
     "key": "veo",
-    "label": "Veo 3.1 Fast Full HD",
+    "label": "Veo 3.1 Lite HD",
     "type": "video",
-    "credits": 4,
+    "credits": 20,
     "enabled": true,
     "options": {
       "aspect": ["9:16", "16:9"],
       "duration": [4, 6, 8]
     },
     "supports_image_ref": true,
-    "est_seconds": 120,
+    "est_seconds": 90,
     "endpoint": "/uapi/v1/video-gen/veo",
     "body": "multipart",
-    "provider_model_id": "veo-3.1-fast",
+    "provider_model_id": "veo-3.1-lite",
     "provider_params": {
-      "resolution": "1080p"
+      "resolution": "720p",
+      "mode_image": "frame"
     }
   },
   {
     "key": "veo_free",
-    "label": "Veo 3.1 Fast FHD (Free)",
+    "label": "Veo 3.1 Fast FHD (Free - Deprecated)",
     "type": "video",
     "credits": 0,
-    "enabled": true,
+    "enabled": false,
     "options": {
       "aspect": ["9:16", "16:9"],
       "duration": [4, 6, 8]
@@ -39,10 +40,10 @@
   },
   {
     "key": "veo_pro",
-    "label": "Veo 3.1 Full HD (Pro)",
+    "label": "Veo 3.1 Full HD (Pro - Deprecated)",
     "type": "video",
     "credits": 100,
-    "enabled": true,
+    "enabled": false,
     "options": {
       "aspect": ["9:16", "16:9"],
       "duration": [4, 6, 8]
@@ -157,17 +158,20 @@
   },
   {
     "key": "omni_flash",
-    "label": "Omni Flash",
+    "label": "Omni 1.2 Flash (8s)",
     "type": "video",
-    "credits": 5,
-    "enabled": false,
-    "options": { "aspect": ["16:9", "9:16"], "duration": [5] },
-    "supports_image_ref": false,
-    "est_seconds": 120,
-    "endpoint": "",
+    "credits": 24,
+    "enabled": true,
+    "options": { "aspect": ["9:16", "16:9"], "duration": [8] },
+    "supports_image_ref": true,
+    "est_seconds": 90,
+    "endpoint": "/uapi/v1/video-gen/veo",
     "body": "multipart",
-    "provider_model_id": "",
-    "provider_params": {}
+    "provider_model_id": "omni-1.2-flash",
+    "provider_params": {
+      "resolution": "720p",
+      "mode_image": "frame"
+    }
   },
   {
     "key": "minimax",

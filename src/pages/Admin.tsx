@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useNotify } from '@/components/ui/NotificationProvider';
 import { fmtCredits, fmtDuration } from '@/lib/format';
@@ -15,9 +15,13 @@ export const Admin: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [resetCode, setResetCode] = useState<string>('');
   const [allModels, setAllModels] = useState<any[]>([]);
+  const [syncingModels, setSyncingModels] = useState(false);
+  const [lastModelSync, setLastModelSync] = useState<string | null>(null);
+  const lastSyncAttemptRef = useRef<number>(0);
 
   // Selected division for detail panel in Alokasi tab
   const [selectedDiv, setSelectedDiv] = useState<any | null>(null);
+  const isDivDirtyRef = useRef<boolean>(false);
 
   // New account form state
   const [newAccId, setNewAccId] = useState('');
@@ -40,14 +44,21 @@ export const Admin: React.FC = () => {
   const [editPassword, setEditPassword] = useState('');
   const [savingUser, setSavingUser] = useState(false);
 
-  const fetchAdminData = async () => {
+  const fetchAdminData = async (forceRefreshSelected: boolean = false) => {
     try {
       const ov = await api.admin.getOverview();
       setOverview(ov);
       const divs = await api.admin.getDivisions();
-      setDivisions(divs.divisions || []);
-      if (divs.divisions && divs.divisions.length > 0 && !selectedDiv) {
-        setSelectedDiv(divs.divisions[0]);
+      const divList = divs.divisions || [];
+      setDivisions(divList);
+      if (divList.length > 0) {
+        setSelectedDiv((prev: any | null) => {
+          if (!prev) return divList[0];
+          if (forceRefreshSelected || !isDivDirtyRef.current) {
+            return divList.find((d: any) => d.id === prev.id) || divList[0];
+          }
+          return prev;
+        });
       }
       const accs = await api.admin.getAccounts();
       setAccounts(accs.accounts || []);
@@ -55,18 +66,54 @@ export const Admin: React.FC = () => {
       setUsers(us.users || []);
       const rc = await api.admin.getResetCode();
       setResetCode(rc.code || '');
-      const mList = await api.models.list();
-      setAllModels(mList.models || []);
+      try {
+        const mList = await api.admin.getModels();
+        setAllModels(mList.models || []);
+        if (mList.last_synced_at) setLastModelSync(mList.last_synced_at);
+      } catch {
+        const mList = await api.models.list();
+        setAllModels(mList.models || []);
+      }
     } catch (err) {
       console.error('Failed to load admin data', err);
     }
   };
 
+  const handleSyncModels = async (silent: boolean = false) => {
+    if (syncingModels) return;
+    setSyncingModels(true);
+    lastSyncAttemptRef.current = Date.now();
+    try {
+      const res = await api.admin.syncModels();
+      if (res.models) setAllModels(res.models);
+      if (res.synced_at) setLastModelSync(res.synced_at);
+      if (!silent) {
+        const summary =
+          res.changes && res.changes.length > 0
+            ? res.changes.join(' · ')
+            : 'Katalog model sudah sinkron dengan SnapGen AI.';
+        success('Katalog Model Disinkronkan', summary);
+      }
+    } catch (err: any) {
+      if (!silent) {
+        error('Gagal Sinkronisasi SnapGen', err.message);
+      }
+    } finally {
+      setSyncingModels(false);
+    }
+  };
+
   useEffect(() => {
     fetchAdminData();
-    const interval = setInterval(fetchAdminData, 15000);
+    const interval = setInterval(() => fetchAdminData(false), 15000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'divisions' && Date.now() - lastSyncAttemptRef.current > 60000) {
+      handleSyncModels(true);
+    }
+  }, [activeTab]);
 
   const handleSaveDivisionModels = async () => {
     if (!selectedDiv) return;
@@ -76,6 +123,8 @@ export const Admin: React.FC = () => {
         default_video_model: selectedDiv.default_video_model,
         default_image_model: selectedDiv.default_image_model,
       });
+      isDivDirtyRef.current = false;
+      await fetchAdminData(true);
       success('Alokasi Model Diperbarui', `Pembatasan model untuk divisi ${selectedDiv.name} berhasil disimpan.`);
     } catch (err: any) {
       error('Gagal Menyimpan Divisi', err.message);
@@ -358,7 +407,10 @@ export const Admin: React.FC = () => {
               {divisions.map((d) => (
                 <div
                   key={d.id}
-                  onClick={() => setSelectedDiv(d)}
+                  onClick={() => {
+                    setSelectedDiv(d);
+                    isDivDirtyRef.current = false;
+                  }}
                   className={`p-4 rounded-xl border cursor-pointer transition ${
                     selectedDiv?.id === d.id
                       ? 'bg-[#202c31] border-[#9cb080]'
@@ -388,10 +440,35 @@ export const Admin: React.FC = () => {
               </div>
 
               <div>
-                <label className="kicker block mb-2">MODEL YANG DIIZINKAN (PRD §3.4)</label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div>
+                    <label className="kicker block">MODEL YANG DIIZINKAN (PRD §3.4)</label>
+                    <p className="text-[10px] text-[#8f9286] font-mono mt-0.5">
+                      {lastModelSync
+                        ? `Sync SnapGen: ${new Date(lastModelSync).toLocaleTimeString('id-ID')}`
+                        : 'Sumber: Katalog SnapGen'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSyncModels(false)}
+                    disabled={syncingModels}
+                    className="px-2.5 py-1 rounded-lg bg-[#111d22] hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-[#9cb080] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Icon
+                      name="sync"
+                      size={13}
+                      className={syncingModels ? 'animate-spin' : ''}
+                    />
+                    <span>{syncingModels ? 'Menyinkron...' : 'Sync SnapGen'}</span>
+                  </button>
+                </div>
                 <div className="space-y-2 max-h-56 overflow-y-auto p-1">
-                  {allModels.map((m) => {
+                  {allModels
+                    .filter((m) => m.enabled !== false || selectedDiv.allowed_models?.includes(m.key))
+                    .map((m) => {
                     const isChecked = selectedDiv.allowed_models?.includes(m.key);
+                    const isDisabledModel = m.enabled === false;
                     return (
                       <label
                         key={m.key}
@@ -399,21 +476,83 @@ export const Admin: React.FC = () => {
                       >
                         <input
                           type="checkbox"
-                          checked={isChecked}
+                          checked={Boolean(isChecked)}
                           onChange={(e) => {
                             const cur = selectedDiv.allowed_models || [];
                             const next = e.target.checked
                               ? [...cur, m.key]
                               : cur.filter((k: string) => k !== m.key);
                             setSelectedDiv({ ...selectedDiv, allowed_models: next });
+                            isDivDirtyRef.current = true;
                           }}
                           className="accent-[#9cb080]"
                         />
                         <span className="font-semibold text-white">{m.label}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white/5 text-[9px] font-mono uppercase text-[#8f9286]">
+                          {m.type === 'image' ? 'IMG' : 'VID'}
+                        </span>
+                        {isDisabledModel && (
+                          <span className="px-1.5 py-0.5 rounded bg-red-500/20 text-[9px] font-mono text-red-300">
+                            Nonaktif
+                          </span>
+                        )}
                         <span className="text-[#8f9286] ml-auto font-mono">{m.credits} KR</span>
                       </label>
                     );
                   })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="kicker block mb-1">DEFAULT VIDEO</label>
+                  <select
+                    value={selectedDiv.default_video_model || ''}
+                    onChange={(e) => {
+                      setSelectedDiv({ ...selectedDiv, default_video_model: e.target.value || null });
+                      isDivDirtyRef.current = true;
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#111d22] border border-white/10 text-xs text-white"
+                  >
+                    <option value="">Default Global</option>
+                    {allModels
+                      .filter(
+                        (m) =>
+                          m.enabled !== false &&
+                          m.type === 'video' &&
+                          (!selectedDiv.allowed_models?.length || selectedDiv.allowed_models.includes(m.key))
+                      )
+                      .map((m) => (
+                        <option key={m.key} value={m.key}>
+                          {m.label}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="kicker block mb-1">DEFAULT GAMBAR</label>
+                  <select
+                    value={selectedDiv.default_image_model || ''}
+                    onChange={(e) => {
+                      setSelectedDiv({ ...selectedDiv, default_image_model: e.target.value || null });
+                      isDivDirtyRef.current = true;
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#111d22] border border-white/10 text-xs text-white"
+                  >
+                    <option value="">Default Global</option>
+                    {allModels
+                      .filter(
+                        (m) =>
+                          m.enabled !== false &&
+                          m.type === 'image' &&
+                          (!selectedDiv.allowed_models?.length || selectedDiv.allowed_models.includes(m.key))
+                      )
+                      .map((m) => (
+                        <option key={m.key} value={m.key}>
+                          {m.label}
+                        </option>
+                      ))}
+                  </select>
                 </div>
               </div>
 

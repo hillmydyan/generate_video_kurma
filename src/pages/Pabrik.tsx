@@ -308,7 +308,7 @@ export const Pabrik: React.FC = () => {
     models.find((m) => m.key === selectedModelKey) ||
     models[0] || {
       key: 'veo',
-      label: 'Veo 3.1 Fast Full HD',
+      label: 'Veo 3.1 Lite HD',
       credits: 20,
       options: { aspect: ['9:16', '16:9'], duration: [4, 6, 8] },
     };

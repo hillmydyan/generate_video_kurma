@@ -318,10 +318,12 @@ class DivisionWorker:
 
                 params: Dict[str, Any] = {
                     "prompt": t["prompt"],
-                    "model": model.get("provider_model_id", "veo-3.1-fast") if model else "veo-3.1-fast",
+                    "model": model.get("provider_model_id", "veo-3.1-lite") if model else "veo-3.1-lite",
                     **provider_params,
                 }
                 opts = t.get("options", {})
+                if opts.get("resolution"):
+                    params["resolution"] = str(opts["resolution"])
                 if "aspect" in opts:
                     aspect = opts["aspect"]
                     if "grok" in model_key:
@@ -346,8 +348,14 @@ class DivisionWorker:
                     mime_type = get_file_mime_from_disk(local_img)
                     with open(local_img, "rb") as f:
                         img_bytes = f.read()
-                    # PRD A.2: Seedance & Kling use 'ref_images'; Veo & Grok use 'files'
-                    file_field = "ref_images" if ("seedance" in endpoint or "kling" in endpoint) else "files"
+                    # Seedance, Kling, and Veo/Omni endpoints use 'ref_images'
+                    file_field = (
+                        "ref_images"
+                        if ("seedance" in endpoint or "kling" in endpoint or "veo" in endpoint)
+                        else "files"
+                    )
+                    if "veo" in endpoint:
+                        params.setdefault("mode_image", "frame")
                     files_payload = {file_field: (local_img.name, img_bytes, mime_type)}
                     # When sending files, httpx uses multipart
                     body_type = "multipart"

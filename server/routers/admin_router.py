@@ -14,6 +14,7 @@ from server.crypto import encrypt_api_key, decrypt_api_key, mask_api_key
 from server.dependencies import get_current_user, require_admin, require_super_admin
 from server.state import app_state
 from server.client import SnapgenClient
+from server.snapgen_catalog import get_sync_status, sync_catalog_from_snapgen_docs
 from config.clock import now
 
 logger = logging.getLogger("snapgen.admin")
@@ -175,14 +176,39 @@ async def update_division_models(
             raise HTTPException(status_code=404, detail="Divisi tidak ditemukan.")
 
         div.allowed_models_json = json.dumps(req.allowed_models)
-        if req.default_video_model:
-            div.default_video_model = req.default_video_model
-        if req.default_image_model:
-            div.default_image_model = req.default_image_model
+        if "default_video_model" in req.model_fields_set:
+            div.default_video_model = req.default_video_model or None
+        if "default_image_model" in req.model_fields_set:
+            div.default_image_model = req.default_image_model or None
 
         await session.commit()
 
     return {"success": True}
+
+
+@router.get("/models")
+async def list_admin_models(admin: dict = Depends(require_admin)):
+    """Return full model catalog & sync status for Admin > Alokasi Divisi."""
+    app_state.load_catalog()
+    status_info = get_sync_status()
+    return {
+        "models": app_state.models,
+        **status_info,
+    }
+
+
+@router.post("/models/sync")
+async def sync_admin_models(super_admin: dict = Depends(require_super_admin)):
+    """Sync model catalog in real-time from official SnapGen AI documentation."""
+    try:
+        result = await sync_catalog_from_snapgen_docs()
+        return {"success": True, **result}
+    except Exception as e:
+        logger.error(f"SnapGen catalog sync failed: {e}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gagal sinkronisasi katalog dari SnapGen AI: {e}",
+        )
 
 # --- Account Management ---
 

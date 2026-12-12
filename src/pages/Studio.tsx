@@ -669,7 +669,7 @@ export const Studio: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setModelPopupOpen(!modelPopupOpen)}
-                      title={`Model terpilih: ${currentModel?.label || 'Veo 3.1 Fast Full HD'}`}
+                      title={`Model terpilih: ${currentModel?.label || 'Veo 3.1 Lite HD'}`}
                       aria-label="Pilih model video"
                       aria-expanded={modelPopupOpen}
                       className="w-full h-9 px-2 rounded-[8px] bg-[#070d10] hover:bg-white/[0.06] border border-white/15 flex items-center justify-between gap-1 text-xs font-medium text-[#f1f5f9] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cb080]"

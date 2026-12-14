@@ -1,0 +1,39 @@
+[
+  {
+    "key": "azka_video",
+    "label": "Azka Video",
+    "type": "video",
+    "credits": 0,
+    "enabled": true,
+    "options": {
+      "aspect": ["9:16", "16:9", "1:1"],
+      "duration": [5, 8, 10, 15],
+      "modes": ["auto", "t2v", "i2v", "r2v"]
+    },
+    "supports_image_ref": true,
+    "max_references": 7,
+    "est_seconds": 45,
+    "endpoint": "/api/v1/video",
+    "body": "json",
+    "provider_model_id": "azka-video",
+    "provider_params": {}
+  },
+  {
+    "key": "azka_image",
+    "label": "Azka Image",
+    "type": "image",
+    "credits": 0,
+    "enabled": true,
+    "options": {
+      "aspect": ["1:1", "4:5", "9:16", "16:9"],
+      "duration": []
+    },
+    "supports_image_ref": true,
+    "max_references": 5,
+    "est_seconds": 20,
+    "endpoint": "/api/v1/image",
+    "body": "json",
+    "provider_model_id": "azka-image",
+    "provider_params": {}
+  }
+]

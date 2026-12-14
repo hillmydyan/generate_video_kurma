@@ -1,0 +1,42 @@
+services:
+  azka_backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: kurmaflow_azka_backend
+    restart: unless-stopped
+    environment:
+      AZKA_API_BASE: https://azka.video
+      TZ: Asia/Jakarta
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8007}:8005"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config.json:/app/config.json
+      - ./config/models.json:/app/config/models.json
+    networks:
+      - default
+      - internal
+
+  azka_web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: kurmaflow_azka_web
+    restart: unless-stopped
+    depends_on:
+      - azka_backend
+    environment:
+      TZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3002}:80"
+    networks:
+      - default
+      - internal
+
+networks:
+  internal:
+    external: true
